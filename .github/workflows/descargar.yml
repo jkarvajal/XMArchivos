@@ -45,14 +45,15 @@ jobs:
           rm -f docs/data/_tmp.xlsx
           [ "$ok" = "1" ] || echo "AVISO: no se encontro Falla/Hurto en 7 dias"
 
-      # ---------- 2) Proceso de Registro comerciales (PUB_Registros) ----------
-      - name: Descargar Proceso de Registro
+      # ---------- 2) Proceso de Registro comerciales (PUB_Registros) con historial ----------
+      - name: Descargar Proceso de Registro (ultimos 10 dias, solo los que falten)
         run: |
           BASE="M:/InformacionAgentes/Usuarios/PublicoK/SIC/COMERCIA/Fronteras_en_proceso_de_registro/PUB_Registros/"
-          mkdir -p docs/data; ok=0
-          for i in $(seq 0 7); do
+          mkdir -p docs/data
+          for i in $(seq 0 10); do
             F=$(TZ=America/Bogota date -d "-$i day" +%F)
             NAME="PubFC${F}.xlsx"
+            [ -f "docs/data/${NAME}" ] && { echo "ya existe ${NAME}"; continue; }
             RUTA=$(printf '%s%s' "$BASE" "$NAME" | base64 -w0 | tr -d '=')
             code=$(curl -s -o docs/data/_tmp2.xlsx -w '%{http_code}' \
               -X POST 'https://www.xm.com.co/api/v2/administracion-archivos/ficheros/descarga-archivo' \
@@ -64,13 +65,18 @@ jobs:
             sig=$(head -c2 docs/data/_tmp2.xlsx 2>/dev/null | xxd -p || echo "")
             if [ "$code" = "200" ] && [ "$sig" = "504b" ]; then
               mv docs/data/_tmp2.xlsx "docs/data/${NAME}"
-              cp "docs/data/${NAME}" docs/data/registros_latest.xlsx
-              printf '%s' "$F" > docs/data/registros_latest.txt
-              echo "Proceso Registro OK -> $NAME"; ok=1; break
+              echo "Guardado ${NAME}"
             fi
           done
           rm -f docs/data/_tmp2.xlsx
-          [ "$ok" = "1" ] || echo "AVISO: no se encontro PubFC en 7 dias"
+          LAST=$(ls docs/data/PubFC2*.xlsx 2>/dev/null | grep -v _DDV | sort | tail -1)
+          if [ -n "$LAST" ]; then
+            cp "$LAST" docs/data/registros_latest.xlsx
+            basename "$LAST" .xlsx | sed 's/PubFC//' > docs/data/registros_latest.txt
+            echo "registros_latest -> $(basename "$LAST")"
+          else
+            echo "AVISO: sin archivos de Proceso de Registro"
+          fi
 
       # ---------- Commit ----------
       - name: Commit si hay cambios
