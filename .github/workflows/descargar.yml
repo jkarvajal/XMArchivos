@@ -2,7 +2,7 @@ name: Descargar Fronteras Falla/Hurto (XM)
 
 on:
   schedule:
-    - cron: '0 * * * *'      # cada hora (UTC). GitHub puede retrasar/omitir bajo carga.
+    - cron: '/15 * * * *'      # cada hora (UTC). GitHub puede retrasar/omitir bajo carga.
   workflow_dispatch:          # ejecucion manual desde la pestana Actions
 
 permissions:
