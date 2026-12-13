@@ -1,0 +1,61 @@
+name: Descargar Fronteras Falla/Hurto (XM)
+
+on:
+  schedule:
+    - cron: '0 * * * *'      # cada hora (UTC). GitHub puede retrasar/omitir bajo carga.
+  workflow_dispatch:          # ejecucion manual desde la pestana Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: descargar-falla-hurto
+  cancel-in-progress: false
+
+jobs:
+  descargar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descargar ultimo archivo de XM
+        run: |
+          set -e
+          BASE="M:/InformacionAgentes/Usuarios/PublicoK/SIC/COMERCIA/Fronteras_en_proceso_de_registro/PUB_Falla_Hurto/"
+          mkdir -p docs/data
+          ok=0
+          for i in $(seq 0 7); do
+            F=$(TZ=America/Bogota date -d "-$i day" +%F)
+            NAME="PubFC_Falla-Hurto${F}.xlsx"
+            RUTA=$(printf '%s%s' "$BASE" "$NAME" | base64 -w0 | tr -d '=')
+            echo "Probando $NAME ..."
+            code=$(curl -s -o docs/data/_tmp.xlsx -w '%{http_code}' \
+              -X POST 'https://www.xm.com.co/api/v2/administracion-archivos/ficheros/descarga-archivo' \
+              -H 'Content-Type: application/json' -H 'Accept: */*' \
+              -H 'Origin: https://www.xm.com.co' \
+              -H 'Referer: https://www.xm.com.co/transacciones/registros/registro-de-fronteras/fronteras-en-falla-hurto-res-creg-038-de-2014' \
+              -H 'User-Agent: Mozilla/5.0 CGM-FronterasMonitor/1.0' \
+              --data "{\"ruta\":\"${RUTA}\",\"nombreBlobContainer\":\"storageportalxm\"}") || true
+            sig=$(head -c2 docs/data/_tmp.xlsx 2>/dev/null | xxd -p || echo "")
+            if [ "$code" = "200" ] && [ "$sig" = "504b" ]; then
+              mv docs/data/_tmp.xlsx "docs/data/${NAME}"
+              cp "docs/data/${NAME}" docs/data/latest.xlsx
+              printf '%s' "$F" > docs/data/latest.txt
+              echo "OK -> $NAME ($(wc -c < docs/data/latest.xlsx) bytes)"
+              ok=1; break
+            fi
+          done
+          rm -f docs/data/_tmp.xlsx
+          if [ "$ok" != "1" ]; then echo "No se encontro archivo en 7 dias"; exit 1; fi
+
+      - name: Commit si hay cambios
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/data/
+          if git diff --staged --quiet; then
+            echo "Sin cambios."
+          else
+            git commit -m "XM Falla/Hurto $(date -u +'%F %H:%M UTC')"
+            git push
+          fi
