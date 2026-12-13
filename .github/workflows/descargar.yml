@@ -2,7 +2,7 @@ name: Descargar Fronteras (XM)
 
 on:
   schedule:
-    - cron: '*/15 * * * *'      # cada 15 min (UTC). GitHub puede retrasar/omitir bajo carga.
+    - cron: '0 * * * *'      # cada hora en punto (UTC). GitHub respeta mejor los horarios que los cortos.
   workflow_dispatch:
 
 permissions:
@@ -18,23 +18,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # ---------- 1) Falla / Hurto (PUB_Falla_Hurto) ----------
       - name: Descargar Falla/Hurto
         run: |
           BASE="M:/InformacionAgentes/Usuarios/PublicoK/SIC/COMERCIA/Fronteras_en_proceso_de_registro/PUB_Falla_Hurto/"
-          mkdir -p docs/data; ok=0
+          mkdir -p docs/data; ok=0; last=""
           for i in $(seq 0 7); do
             F=$(TZ=America/Bogota date -d "-$i day" +%F)
             NAME="PubFC_Falla-Hurto${F}.xlsx"
             RUTA=$(printf '%s%s' "$BASE" "$NAME" | base64 -w0 | tr -d '=')
-            code=$(curl -s -o docs/data/_tmp.xlsx -w '%{http_code}' \
+            code=$(curl -s -o docs/data/_tmp.xlsx -w '%{http_code}' --max-time 60 \
               -X POST 'https://www.xm.com.co/api/v2/administracion-archivos/ficheros/descarga-archivo' \
               -H 'Content-Type: application/json' -H 'Accept: */*' \
               -H 'Origin: https://www.xm.com.co' \
               -H 'Referer: https://www.xm.com.co/transacciones/registros/registro-de-fronteras/fronteras-en-falla-hurto-res-creg-038-de-2014' \
               -H 'User-Agent: Mozilla/5.0 CGM-FronterasMonitor/1.0' \
-              --data "{\"ruta\":\"${RUTA}\",\"nombreBlobContainer\":\"storageportalxm\"}") || true
+              --data "{\"ruta\":\"${RUTA}\",\"nombreBlobContainer\":\"storageportalxm\"}") || code="curl-error"
             sig=$(head -c2 docs/data/_tmp.xlsx 2>/dev/null | xxd -p || echo "")
+            echo "  intento $NAME -> HTTP $code (firma $sig)"
+            last="HTTP $code / firma $sig"
             if [ "$code" = "200" ] && [ "$sig" = "504b" ]; then
               mv docs/data/_tmp.xlsx "docs/data/${NAME}"
               cp "docs/data/${NAME}" docs/data/latest.xlsx
@@ -43,29 +44,29 @@ jobs:
             fi
           done
           rm -f docs/data/_tmp.xlsx
-          [ "$ok" = "1" ] || echo "AVISO: no se encontro Falla/Hurto en 7 dias"
+          if [ "$ok" != "1" ]; then echo "::error::Falla/Hurto NO descargo. Ultimo intento: $last"; exit 1; fi
 
-      # ---------- 2) Proceso de Registro comerciales (PUB_Registros) con historial ----------
       - name: Descargar Proceso de Registro (ultimos 10 dias, solo los que falten)
         run: |
           BASE="M:/InformacionAgentes/Usuarios/PublicoK/SIC/COMERCIA/Fronteras_en_proceso_de_registro/PUB_Registros/"
-          mkdir -p docs/data
+          mkdir -p docs/data; last=""
           for i in $(seq 0 10); do
             F=$(TZ=America/Bogota date -d "-$i day" +%F)
             NAME="PubFC${F}.xlsx"
-            [ -f "docs/data/${NAME}" ] && { echo "ya existe ${NAME}"; continue; }
+            [ -f "docs/data/${NAME}" ] && { echo "  ya existe $NAME"; continue; }
             RUTA=$(printf '%s%s' "$BASE" "$NAME" | base64 -w0 | tr -d '=')
-            code=$(curl -s -o docs/data/_tmp2.xlsx -w '%{http_code}' \
+            code=$(curl -s -o docs/data/_tmp2.xlsx -w '%{http_code}' --max-time 60 \
               -X POST 'https://www.xm.com.co/api/v2/administracion-archivos/ficheros/descarga-archivo' \
               -H 'Content-Type: application/json' -H 'Accept: */*' \
               -H 'Origin: https://www.xm.com.co' \
               -H 'Referer: https://www.xm.com.co/transacciones/registros/registro-de-fronteras/fronteras-comerciales-en-proceso-de-registro' \
               -H 'User-Agent: Mozilla/5.0 CGM-FronterasMonitor/1.0' \
-              --data "{\"ruta\":\"${RUTA}\",\"nombreBlobContainer\":\"storageportalxm\"}") || true
+              --data "{\"ruta\":\"${RUTA}\",\"nombreBlobContainer\":\"storageportalxm\"}") || code="curl-error"
             sig=$(head -c2 docs/data/_tmp2.xlsx 2>/dev/null | xxd -p || echo "")
+            echo "  intento $NAME -> HTTP $code (firma $sig)"
+            last="HTTP $code / firma $sig"
             if [ "$code" = "200" ] && [ "$sig" = "504b" ]; then
-              mv docs/data/_tmp2.xlsx "docs/data/${NAME}"
-              echo "Guardado ${NAME}"
+              mv docs/data/_tmp2.xlsx "docs/data/${NAME}"; echo "Guardado $NAME"
             fi
           done
           rm -f docs/data/_tmp2.xlsx
@@ -75,10 +76,9 @@ jobs:
             basename "$LAST" .xlsx | sed 's/PubFC//' > docs/data/registros_latest.txt
             echo "registros_latest -> $(basename "$LAST")"
           else
-            echo "AVISO: sin archivos de Proceso de Registro"
+            echo "::warning::Proceso de Registro sin archivos. Ultimo intento: $last"
           fi
 
-      # ---------- Commit ----------
       - name: Commit si hay cambios
         run: |
           git config user.name  "github-actions[bot]"
@@ -88,5 +88,10 @@ jobs:
             echo "Sin cambios."
           else
             git commit -m "XM Fronteras $(date -u +'%F %H:%M UTC')"
-            git push
+            ok=0
+            for try in 1 2 3; do
+              git pull --rebase --autostash origin main && git push && { ok=1; break; }
+              echo "push reintento $try fallo"; sleep 4
+            done
+            [ "$ok" = "1" ] || { echo "::error::no se pudo hacer push"; exit 1; }
           fi
