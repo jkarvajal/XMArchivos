@@ -1,15 +1,15 @@
-name: Descargar Fronteras Falla/Hurto (XM)
+name: Descargar Fronteras (XM)
 
 on:
   schedule:
-    - cron: '*/15 * * * *'      # cada hora (UTC). GitHub puede retrasar/omitir bajo carga.
-  workflow_dispatch:          # ejecucion manual desde la pestana Actions
+    - cron: '*/15 * * * *'      # cada 15 min (UTC). GitHub puede retrasar/omitir bajo carga.
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: descargar-falla-hurto
+  group: descargar-fronteras
   cancel-in-progress: false
 
 jobs:
@@ -18,17 +18,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Descargar ultimo archivo de XM
+      # ---------- 1) Falla / Hurto (PUB_Falla_Hurto) ----------
+      - name: Descargar Falla/Hurto
         run: |
-          set -e
           BASE="M:/InformacionAgentes/Usuarios/PublicoK/SIC/COMERCIA/Fronteras_en_proceso_de_registro/PUB_Falla_Hurto/"
-          mkdir -p docs/data
-          ok=0
+          mkdir -p docs/data; ok=0
           for i in $(seq 0 7); do
             F=$(TZ=America/Bogota date -d "-$i day" +%F)
             NAME="PubFC_Falla-Hurto${F}.xlsx"
             RUTA=$(printf '%s%s' "$BASE" "$NAME" | base64 -w0 | tr -d '=')
-            echo "Probando $NAME ..."
             code=$(curl -s -o docs/data/_tmp.xlsx -w '%{http_code}' \
               -X POST 'https://www.xm.com.co/api/v2/administracion-archivos/ficheros/descarga-archivo' \
               -H 'Content-Type: application/json' -H 'Accept: */*' \
@@ -41,13 +39,40 @@ jobs:
               mv docs/data/_tmp.xlsx "docs/data/${NAME}"
               cp "docs/data/${NAME}" docs/data/latest.xlsx
               printf '%s' "$F" > docs/data/latest.txt
-              echo "OK -> $NAME ($(wc -c < docs/data/latest.xlsx) bytes)"
-              ok=1; break
+              echo "Falla/Hurto OK -> $NAME"; ok=1; break
             fi
           done
           rm -f docs/data/_tmp.xlsx
-          if [ "$ok" != "1" ]; then echo "No se encontro archivo en 7 dias"; exit 1; fi
+          [ "$ok" = "1" ] || echo "AVISO: no se encontro Falla/Hurto en 7 dias"
 
+      # ---------- 2) Proceso de Registro comerciales (PUB_Registros) ----------
+      - name: Descargar Proceso de Registro
+        run: |
+          BASE="M:/InformacionAgentes/Usuarios/PublicoK/SIC/COMERCIA/Fronteras_en_proceso_de_registro/PUB_Registros/"
+          mkdir -p docs/data; ok=0
+          for i in $(seq 0 7); do
+            F=$(TZ=America/Bogota date -d "-$i day" +%F)
+            NAME="PubFC${F}.xlsx"
+            RUTA=$(printf '%s%s' "$BASE" "$NAME" | base64 -w0 | tr -d '=')
+            code=$(curl -s -o docs/data/_tmp2.xlsx -w '%{http_code}' \
+              -X POST 'https://www.xm.com.co/api/v2/administracion-archivos/ficheros/descarga-archivo' \
+              -H 'Content-Type: application/json' -H 'Accept: */*' \
+              -H 'Origin: https://www.xm.com.co' \
+              -H 'Referer: https://www.xm.com.co/transacciones/registros/registro-de-fronteras/fronteras-comerciales-en-proceso-de-registro' \
+              -H 'User-Agent: Mozilla/5.0 CGM-FronterasMonitor/1.0' \
+              --data "{\"ruta\":\"${RUTA}\",\"nombreBlobContainer\":\"storageportalxm\"}") || true
+            sig=$(head -c2 docs/data/_tmp2.xlsx 2>/dev/null | xxd -p || echo "")
+            if [ "$code" = "200" ] && [ "$sig" = "504b" ]; then
+              mv docs/data/_tmp2.xlsx "docs/data/${NAME}"
+              cp "docs/data/${NAME}" docs/data/registros_latest.xlsx
+              printf '%s' "$F" > docs/data/registros_latest.txt
+              echo "Proceso Registro OK -> $NAME"; ok=1; break
+            fi
+          done
+          rm -f docs/data/_tmp2.xlsx
+          [ "$ok" = "1" ] || echo "AVISO: no se encontro PubFC en 7 dias"
+
+      # ---------- Commit ----------
       - name: Commit si hay cambios
         run: |
           git config user.name  "github-actions[bot]"
@@ -56,6 +81,6 @@ jobs:
           if git diff --staged --quiet; then
             echo "Sin cambios."
           else
-            git commit -m "XM Falla/Hurto $(date -u +'%F %H:%M UTC')"
+            git commit -m "XM Fronteras $(date -u +'%F %H:%M UTC')"
             git push
           fi
