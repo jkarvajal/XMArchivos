@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Fronteras en Falla/Hurto — CELSIA &amp; TULUÁ</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{--bg:#0f141b;--panel:#171f2b;--panel2:#1e2835;--line:#2a3545;--txt:#e8edf4;--muted:#9fb0c3;--accent:#3b82f6;
+    --venc:#7f1d1d;--venc-b:#ef4444;--hoy:#dc2626;--man:#fca5a5;--man-t:#450a0a;--ama:#facc15;--ama-t:#422006;--ok:#1e2835;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:'Segoe UI',Roboto,system-ui,Arial,sans-serif;font-size:14px}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px}
+  h1{font-size:19px;margin:0;font-weight:650}
+  .sub{color:var(--muted);font-size:12px;margin-top:3px}
+  .pill{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12px;color:var(--muted)}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer}
+  .btn.sec{background:var(--panel2);border:1px solid var(--line);color:var(--txt)}
+  label.file{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:7px}
+  label.file input{position:absolute;left:-9999px}
+  .ref{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}
+  .ref input{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:7px;padding:6px 8px;font-size:12px}
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:8px 0 16px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px 14px;text-align:center}
+  .kpi .n{font-size:26px;font-weight:700;line-height:1}
+  .kpi .l{font-size:11px;color:var(--muted);margin-top:6px;text-transform:uppercase;letter-spacing:.4px}
+  .kpi.venc{border-color:var(--venc-b)} .kpi.venc .n{color:#fca5a5}
+  .kpi.hoy .n{color:#f87171} .kpi.man .n{color:#fca5a5} .kpi.ama .n{color:#facc15}
+  .tablecard{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px 12px;text-align:left;vertical-align:middle}
+  thead th{background:var(--panel2);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--line)}
+  tbody tr{border-bottom:1px solid var(--line)}
+  tbody td{font-size:13px}
+  .sic{font-weight:700;font-family:'Consolas',monospace}
+  .badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px}
+  .b-celsia{background:#13324d;color:#7cc4ff;border:1px solid #1f4e73}
+  .b-tulua{background:#3a2a13;color:#f0b062;border:1px solid #6b4a1e}
+  .amp-si{color:#7ee081;font-weight:600}.amp-no{color:var(--muted)}
+  .state{font-size:10px;font-weight:800;padding:2px 7px;border-radius:5px}
+  tr.r-venc{background:var(--venc)} tr.r-venc td{color:#ffe3e3} tr.r-venc .state{background:#450a0a;color:#ffb4b4}
+  tr.r-hoy{background:var(--hoy)} tr.r-hoy td{color:#fff} tr.r-hoy .state{background:#7f1d1d;color:#fff}
+  tr.r-man{background:var(--man)} tr.r-man td{color:var(--man-t)} tr.r-man .state{background:#b91c1c;color:#fff}
+  tr.r-ama{background:var(--ama)} tr.r-ama td{color:var(--ama-t)} tr.r-ama .state{background:#854d0e;color:#fde68a}
+  tr.r-ok td{color:var(--txt)}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin:14px 2px;font-size:12px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:14px;height:14px;border-radius:3px;display:inline-block}
+  .foot{color:var(--muted);font-size:11px;margin-top:16px;line-height:1.6}
+  .empty{padding:30px;text-align:center;color:var(--muted)}
+  #srcDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#64748b;margin-right:5px;vertical-align:middle}
+  #srcDot.live{background:#22c55e}#srcDot.err{background:#ef4444}#srcDot.seed{background:#f59e0b}
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.hidecol{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Fronteras en Falla / Hurto — Res. CREG 038/2014</h1>
+      <div class="sub">Filtro: <b>Agente Representante</b> contiene CELSIA o TULUÁ (CETSA) · Fuente: XM</div>
+    </div>
+    <div style="text-align:right">
+      <div class="pill" id="pubPill">Archivo: —</div>
+      <div class="sub" id="updPill" style="margin-top:6px"><span id="srcDot"></span><span id="srcTxt">Cargando…</span></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <button class="btn sec" id="btnRefresh">↻ Actualizar ahora</button>
+    <label class="file btn sec"><input type="file" id="fileIn" accept=".xlsx,.xls"/>📂 Cargar archivo manual</label>
+    <button class="btn sec" id="btnSrc">⚙ Fuente</button>
+    <div class="ref" style="margin-left:auto">Fecha de referencia:
+      <input type="date" id="refDate"/>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi venc"><div class="n" id="kVenc">0</div><div class="l">Vencidos</div></div>
+    <div class="kpi hoy"><div class="n" id="kHoy">0</div><div class="l">Vence hoy</div></div>
+    <div class="kpi man"><div class="n" id="kMan">0</div><div class="l">Vence mañana</div></div>
+    <div class="kpi ama"><div class="n" id="kAma">0</div><div class="l">Dentro de 3 días</div></div>
+    <div class="kpi"><div class="n" id="kTot">0</div><div class="l">Total CELSIA/TULUÁ</div></div>
+  </div>
+
+  <div class="tablecard">
+    <table>
+      <thead><tr>
+        <th>Fecha Máx. Normalización ▲</th><th>Estado</th><th>Código SIC</th>
+        <th>Representante</th><th class="hidecol">Tipo de Frontera</th>
+        <th>Equipo en Falla</th><th>Solicitó Ampliación</th>
+      </tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+    <div class="empty" id="empty" style="display:none">Sin registros de CELSIA / TULUÁ en este archivo.</div>
+  </div>
+
+  <div class="legend">
+    <span><i class="sw" style="background:var(--venc)"></i> Vencido</span>
+    <span><i class="sw" style="background:var(--hoy)"></i> Vence hoy</span>
+    <span><i class="sw" style="background:var(--man)"></i> Vence mañana</span>
+    <span><i class="sw" style="background:var(--ama)"></i> Dentro de 3 días</span>
+    <span><i class="sw" style="background:var(--ok);border:1px solid var(--line)"></i> Más de 3 días</span>
+  </div>
+
+  <div class="foot">
+    <b>Automático:</b> intenta leer <code id="srcShow">data/latest.xlsx</code> (que un GitHub Action refresca cada hora) y se recalcula solo; se autoactualiza cada 10 min. Si no hay fuente configurada, usa los datos incrustados y el botón 📂. Con ⚙ Fuente puedes fijar una URL raw de GitHub. Todo el procesamiento ocurre en tu navegador.
+  </div>
+</div>
+
+<script>
+const DATA_SEED = [{"sic": "Frt55008", "tipo": "Tipo Consumo Propio", "equipo": "Falla Dispositivos de interfaz de comunicación", "fechaMax": "2026-12-21", "ampliacion": "Sí", "rep": "CELSIA COLOMBIA S.A. E.S.P. - GENERADOR", "grupo": "CELSIA"}, {"sic": "Frt56468", "tipo": "Tipo Consumo Propio", "equipo": "Falla Transformador de Corriente (TC)", "fechaMax": "2026-12-23", "ampliacion": "No", "rep": "CELSIA COLOMBIA S.A. E.S.P. - GENERADOR", "grupo": "CELSIA"}, {"sic": "Frt56468", "tipo": "Tipo Consumo Propio", "equipo": "Falla Transformador de Potencial (TP)", "fechaMax": "2026-12-23", "ampliacion": "No", "rep": "CELSIA COLOMBIA S.A. E.S.P. - GENERADOR", "grupo": "CELSIA"}, {"sic": "Frt06195", "tipo": "Tipo Regulado", "equipo": "Falla Transformador de Corriente (TC)", "fechaMax": "2026-12-30", "ampliacion": "No", "rep": "COMPAÑIA DE ELECTRICIDAD DE TULUA S.A. E.S.P. - COMERCIALIZADOR", "grupo": "TULUÁ (CETSA)"}, {"sic": "Frt24399", "tipo": "Tipo Regulado", "equipo": "Falla Dispositivos de interfaz de comunicación", "fechaMax": "2026-12-26", "ampliacion": "Sí", "rep": "CELSIA COLOMBIA S.A. E.S.P. - COMERCIALIZADOR", "grupo": "CELSIA"}, {"sic": "Frt01625", "tipo": "Tipo No Regulado", "equipo": "Falla Transformador de Corriente (TC)", "fechaMax": "2026-12-24", "ampliacion": "Sí", "rep": "CELSIA COLOMBIA S.A. E.S.P. - COMERCIALIZADOR", "grupo": "CELSIA"}, {"sic": "Frt02099", "tipo": "Tipo No Regulado", "equipo": "Falla Transformador de Corriente (TC)", "fechaMax": "2027-01-04", "ampliacion": "No", "rep": "CELSIA COLOMBIA S.A. E.S.P. - COMERCIALIZADOR", "grupo": "CELSIA"}, {"sic": "Frt04542", "tipo": "Tipo No Regulado", "equipo": "Falla Transformador de Potencial (TP)", "fechaMax": "2026-12-31", "ampliacion": "Sí", "rep": "CELSIA COLOMBIA S.A. E.S.P. - COMERCIALIZADOR", "grupo": "CELSIA"}, {"sic": "Frt06092", "tipo": "Tipo No Regulado", "equipo": "Falla Dispositivos de interfaz de comunicación", "fechaMax": "2026-12-12", "ampliacion": "Sí", "rep": "CELSIA COLOMBIA S.A. E.S.P. - COMERCIALIZADOR", "grupo": "CELSIA"}, {"sic": "Frt06092", "tipo": "Tipo No Regulado", "equipo": "Falla Transformador de Potencial (TP)", "fechaMax": "2026-12-13", "ampliacion": "No", "rep": "CELSIA COLOMBIA S.A. E.S.P. - COMERCIALIZADOR", "grupo": "CELSIA"}, {"sic": "Frt07004", "tipo": "Tipo No Regulado", "equipo": "Falla Transformador de Corriente (TC)", "fechaMax": "2026-12-28", "ampliacion": "Sí", "rep": "CELSIA COLOMBIA S.A. E.S.P. - COMERCIALIZADOR", "grupo": "CELSIA"}, {"sic": "Frt31245", "tipo": "Tipo No Regulado", "equipo": "Falla Dispositivos de interfaz de comunicación", "fechaMax": "2026-12-13", "ampliacion": "Sí", "rep": "CELSIA COLOMBIA S.A. E.S.P. - COMERCIALIZADOR", "grupo": "CELSIA"}, {"sic": "Frt11100", "tipo": "Tipo Generacion", "equipo": "Falla Contador Respaldo", "fechaMax": "2026-12-16", "ampliacion": "No", "rep": "CELSIA COLOMBIA S.A. E.S.P. - GENERADOR", "grupo": "CELSIA"}, {"sic": "Frt54982", "tipo": "Tipo Generacion", "equipo": "Falla Dispositivos de interfaz de comunicación", "fechaMax": "2026-12-21", "ampliacion": "Sí", "rep": "CELSIA COLOMBIA S.A. E.S.P. - GENERADOR", "grupo": "CELSIA"}, {"sic": "Frt56467", "tipo": "Tipo Generacion", "equipo": "Falla Transformador de Corriente (TC)", "fechaMax": "2026-12-23", "ampliacion": "No", "rep": "CELSIA COLOMBIA S.A. E.S.P. - GENERADOR", "grupo": "CELSIA"}, {"sic": "Frt56467", "tipo": "Tipo Generacion", "equipo": "Falla Transformador de Potencial (TP)", "fechaMax": "2026-12-23", "ampliacion": "No", "rep": "CELSIA COLOMBIA S.A. E.S.P. - GENERADOR", "grupo": "CELSIA"}];
+const SEED_DATE = "2026-12-12";
+let rows = [], srcLabel = "";
+
+function parseD(s){const m=String(s).match(/(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null;}
+function refDate(){const v=document.getElementById('refDate').value;const d=v?parseD(v):new Date();d.setHours(0,0,0,0);return d;}
+function dayDiff(f,ref){const a=parseD(f);if(!a)return 9999;return Math.round((a-ref)/86400000);}
+function stateOf(d){if(d<0)return{cls:'r-venc',lab:'VENCIDO',o:0};if(d===0)return{cls:'r-hoy',lab:'HOY',o:1};if(d===1)return{cls:'r-man',lab:'MAÑANA',o:2};if(d<=3)return{cls:'r-ama',lab:d+' DÍAS',o:3};return{cls:'r-ok',lab:d+' días',o:4};}
+function fmtFecha(s){const d=parseD(s);return d?d.toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'}):s;}
+function render(){
+  const ref=refDate();const tb=document.getElementById('tb');
+  const data=rows.map(r=>({...r,diff:dayDiff(r.fechaMax,ref)})).sort((a,b)=>a.diff-b.diff||a.sic.localeCompare(b.sic));
+  let v=0,h=0,m=0,a=0;tb.innerHTML='';
+  for(const r of data){const st=stateOf(r.diff);if(st.o===0)v++;else if(st.o===1)h++;else if(st.o===2)m++;else if(st.o===3)a++;
+    const isT=/TULUA|TULUÁ/i.test(r.rep);const tr=document.createElement('tr');tr.className=st.cls;
+    tr.innerHTML='<td><b>'+fmtFecha(r.fechaMax)+'</b></td><td><span class="state">'+st.lab+'</span></td>'+
+      '<td class="sic">'+r.sic+'</td><td><span class="badge '+(isT?'b-tulua':'b-celsia')+'">'+(isT?'TULUÁ·CETSA':'CELSIA')+'</span></td>'+
+      '<td class="hidecol">'+(r.tipo||'').replace('Tipo ','')+'</td><td>'+(r.equipo||'')+'</td>'+
+      '<td class="'+(/^s[ií]$/i.test(r.ampliacion)?'amp-si':'amp-no')+'">'+r.ampliacion+'</td>';
+    tb.appendChild(tr);}
+  document.getElementById('kVenc').textContent=v;document.getElementById('kHoy').textContent=h;
+  document.getElementById('kMan').textContent=m;document.getElementById('kAma').textContent=a;
+  document.getElementById('kTot').textContent=data.length;
+  document.getElementById('empty').style.display=data.length?'none':'block';
+}
+function setSrc(state,txt,pub){
+  document.getElementById('srcDot').className=state;
+  document.getElementById('srcTxt').textContent=txt;
+  if(pub)document.getElementById('pubPill').textContent='Archivo: '+pub;
+}
+function filterRows(arr){
+  const pick=(o,ns)=>{for(const n of ns){const k=Object.keys(o).find(k=>k.trim().toLowerCase()===n.toLowerCase());if(k)return o[k];}return'';};
+  const out=[];
+  for(const o of arr){const rep=String(pick(o,['Agente Representante']));
+    if(!/CELSIA|TULUA|TULUÁ/i.test(rep.toUpperCase()))continue;
+    let f=pick(o,['Fecha Máxima de Normalización','Fecha Maxima de Normalizacion']);
+    if(f instanceof Date)f=f.toISOString().slice(0,10);else{const m=String(f).match(/(\d{4})-(\d{2})-(\d{2})/);if(m)f=m[0];else{const d=new Date(f);if(!isNaN(d))f=d.toISOString().slice(0,10);}}
+    out.push({sic:String(pick(o,['Código SIC','Codigo SIC'])),tipo:String(pick(o,['Tipo de Frontera'])),
+      equipo:String(pick(o,['Equipo en Falla'])),fechaMax:f,
+      ampliacion:String(pick(o,['Solicitó Ampliación de Plazo','Solicito Ampliacion de Plazo'])),rep:rep});}
+  return out;
+}
+function processWB(wb,pub){rows=filterRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}));
+  if(pub)document.getElementById('pubPill').textContent='Archivo: '+pub;render();}
+function dateFromName(n){const m=String(n).match(/(\d{4}-\d{2}-\d{2})/);return m?m[1]:null;}
+
+function srcUrl(){
+  const p=new URLSearchParams(location.search).get('src');
+  return p||localStorage.getItem('ffh_src')||'data/latest.xlsx';
+}
+async function autoload(){
+  const url=srcUrl();
+  document.getElementById('srcShow').textContent=url;
+  try{
+    const r=await fetch(url,{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const buf=await r.arrayBuffer();const b=new Uint8Array(buf);
+    if(!(b[0]===80&&b[1]===75))throw new Error('no es xlsx');
+    const wb=XLSX.read(b,{type:'array',cellDates:true});
+    rows=filterRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}));
+    // fecha: intenta latest.txt junto al xlsx
+    let pub=null;try{const t=await fetch(url.replace(/latest\.xlsx$/,'latest.txt'),{cache:'no-store'});if(t.ok)pub=(await t.text()).trim();}catch(e){}
+    setSrc('live','En vivo · '+new Date().toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'}),pub||'(actual)');
+    render();return true;
+  }catch(e){
+    rows=DATA_SEED.slice();
+    setSrc('seed','Datos incrustados (sin fuente en vivo) — '+e.message,SEED_DATE);
+    render();return false;
+  }
+}
+// eventos
+document.getElementById('fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();rd.onload=ev=>{const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array',cellDates:true});
+    processWB(wb,dateFromName(f.name)||f.name);setSrc('live','Archivo manual: '+f.name);};rd.readAsArrayBuffer(f);});
+document.getElementById('btnRefresh').addEventListener('click',autoload);
+document.getElementById('refDate').addEventListener('change',render);
+document.getElementById('btnSrc').addEventListener('click',()=>{
+  const cur=localStorage.getItem('ffh_src')||'';
+  const v=prompt('URL raw de GitHub del archivo latest.xlsx\n(ej: https://raw.githubusercontent.com/USUARIO/REPO/main/docs/data/latest.xlsx)\nDeja vacío para usar data/latest.xlsx relativo:',cur);
+  if(v===null)return;if(v.trim())localStorage.setItem('ffh_src',v.trim());else localStorage.removeItem('ffh_src');autoload();
+});
+(function(){const t=new Date();document.getElementById('refDate').value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+  autoload();setInterval(autoload,600000);})();
+</script>
+</body>
+</html>
