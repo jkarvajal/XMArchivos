@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Fronteras en Proceso de Registro — CELSIA &amp; TULUÁ</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{--bg:#0f141b;--panel:#171f2b;--panel2:#1e2835;--line:#2a3545;--txt:#e8edf4;--muted:#9fb0c3;--accent:#3b82f6;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:'Segoe UI',Roboto,system-ui,Arial,sans-serif;font-size:14px}
+  .wrap{max-width:1240px;margin:0 auto;padding:18px}
+  header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px}
+  h1{font-size:17px;margin:0;font-weight:650}
+  h2.sec{font-size:14px;margin:20px 2px 8px;font-weight:650;display:flex;align-items:center;gap:8px}
+  h2.sec .cnt{font-size:12px;color:var(--muted);font-weight:500}
+  h2.sec .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .sub{color:var(--muted);font-size:12px;margin-top:3px}
+  .hactions{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+  .hbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pill{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12px;color:var(--muted)}
+  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer}
+  .btn:hover{border-color:var(--accent)}
+  label.file{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:7px}
+  label.file input{position:absolute;left:-9999px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:6px 10px;text-align:center;display:flex;align-items:baseline;justify-content:center;gap:7px}
+  .kpi .n{font-size:18px;font-weight:700;line-height:1}
+  .kpi .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+  .kpi.pub .n{color:#4ade80}.kpi.acl .n{color:#fbbf24}.kpi.no .n{color:#f87171}
+  .tablecard{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:auto}
+  table{width:100%;border-collapse:collapse;min-width:960px}
+  th,td{padding:10px 12px;text-align:left;vertical-align:middle}
+  thead th{background:var(--panel2);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--line)}
+  tbody tr{border-bottom:1px solid var(--line)}
+  tbody td{font-size:13px}
+  tbody tr:hover{background:#1b2533}
+  .sic{font-weight:700;font-family:'Consolas',monospace}
+  .req{font-family:'Consolas',monospace;color:var(--muted);font-size:12px}
+  .est{font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .e-pub{background:#0f3d24;color:#7ee081;border:1px solid #1c6b40}
+  .e-acl{background:#3a2e0e;color:#fcd34d;border:1px solid #6b531e}
+  .e-no{background:#3d1414;color:#fca5a5;border:1px solid #6b1e1e}
+  .e-otro{background:#1e2835;color:#9fb0c3;border:1px solid #2a3545}
+  .ultold{color:#fcd34d;font-weight:600}
+  tr.r-venc{background:#7f1d1d}tr.r-venc td{color:#ffe3e3}
+  @keyframes blinkHoy{0%,100%{background:#ef4444}50%{background:#5a0f0f}}
+  tr.r-hoy{background:#ef4444}tr.r-hoy td{color:#fff}
+  tr.blink{animation:blinkHoy 5s ease-in-out infinite}
+  tr.r-man{background:#fca5a5}tr.r-man td{color:#450a0a}
+  tr.r-ama{background:#ffde21}tr.r-ama td{color:#422006}
+  tbody tr.r-hoy:hover{background:#ef4444;filter:brightness(1.08)}
+  tbody tr.r-man:hover{background:#fca5a5;filter:brightness(1.08)}
+  tbody tr.r-ama:hover{background:#facc15}
+  tr.dropped td:first-child{box-shadow:inset 3px 0 0 #f59e0b}
+  .sw{width:14px;height:14px;border-radius:3px;display:inline-block}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin:12px 2px;font-size:12px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .foot{color:var(--muted);font-size:11px;margin-top:16px;line-height:1.6}
+  .empty{padding:22px;text-align:center;color:var(--muted)}
+  #srcDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#64748b;margin-right:5px;vertical-align:middle}
+  #srcDot.live{background:#22c55e}#srcDot.err{background:#ef4444}#srcDot.seed{background:#f59e0b}
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.hactions{align-items:flex-start}}
+</style></head>
+<body><div class="wrap">
+  <header>
+    <div><h1>Fronteras en Proceso de Registro — Comerciales</h1></div>
+    <div class="hactions">
+      <div class="hbtns">
+        <button class="btn" id="btnRefresh">↻ Actualizar</button>
+        <label class="file btn"><input type="file" id="fileIn" accept=".xlsx,.xls"/>📂 Cargar archivo</label>
+        <button class="btn" id="btnSrc">⚙ Fuente</button>
+        <div class="pill" id="pubPill">Último archivo: —</div>
+        <div class="sub" id="updPill" style="margin-top:0"><span id="srcDot"></span><span id="srcTxt">Cargando…</span></div>
+      </div>
+    </div>
+  </header>
+  <div class="kpis">
+    <div class="kpi"><div class="n" id="kTot">0</div><div class="l">Total CELSIA/TULUÁ</div></div>
+    <div class="kpi pub"><div class="n" id="kPub">0</div><div class="l">Publicado</div></div>
+    <div class="kpi acl"><div class="n" id="kAcl">0</div><div class="l">En Aclaración</div></div>
+    <div class="kpi no"><div class="n" id="kNo">0</div><div class="l">No Procede</div></div>
+  </div>
+
+  <h2 class="sec"><span class="dot" style="background:#4ade80"></span>Publicados — prioritarios de atención <span class="cnt" id="cntPub"></span></h2>
+  <div class="legend">
+    <span style="font-weight:600;color:var(--txt)">Semáforo por Fecha Prob. de Registro:</span>
+    <span><i class="sw" style="background:#ef4444"></i> Hoy o 1 día (hoy parpadea)</span>
+    <span><i class="sw" style="background:#fca5a5"></i> 2–3 días</span>
+    <span><i class="sw" style="background:#ffde21"></i> 4–5 días</span>
+    <span id="dropInfo" style="color:var(--muted)"></span>
+  </div>
+  <div class="tablecard"><table><thead id="thPub"></thead><tbody id="tbPub"></tbody></table>
+    <div class="empty" id="emptyPub" style="display:none">Sin registros Publicados de CELSIA/TULUÁ.</div></div>
+
+  <h2 class="sec"><span class="dot" style="background:#9fb0c3"></span>Otros estados <span class="cnt" id="cntOtros"></span></h2>
+  <div class="tablecard"><table><thead id="thOtros"></thead><tbody id="tbOtros"></tbody></table>
+    <div class="empty" id="emptyOtros" style="display:none">Sin registros en otros estados.</div></div>
+
+  <div class="foot">Filtro: <b>Agente que Solicita el Registro</b> contiene CELSIA o TULUÁ (CETSA) · Fuente: XM · hoja ProcesoReg</div>
+</div>
+<script>
+const DATA_SEED=[{"req": "2026120460", "sic": "Frt46363", "nombre": "AGPE HDA EL REFLEJO", "fsol": "2026-12-04", "tipo": "Cambio Agente(Cambio en el CGM)", "estado": "No Procede", "fprob": "2026-12-17", "snpr": "85461799.", "snrs": "", "ultimo": "2026-12-12", "dropped": false}, {"req": "2026121074", "sic": "Frt31429", "nombre": "SERO COLOMBIA S.A.S", "fsol": "2026-12-09", "tipo": "Cancelación de Frontera", "estado": "Publicado", "fprob": "2026-12-24", "snpr": "84330196", "snrs": "", "ultimo": "2026-12-12", "dropped": false}, {"req": "2026121075", "sic": "Frt50366", "nombre": "AGPE SERO COLOMBIA", "fsol": "2026-12-09", "tipo": "Cancelación de Frontera", "estado": "Publicado", "fprob": "2026-12-24", "snpr": "84330196.", "snrs": "", "ultimo": "2026-12-12", "dropped": false}, {"req": "2026121120", "sic": "Frt05751", "nombre": "HIELO PURO LGZ S.A.S.", "fsol": "2026-12-09", "tipo": "Cancelación de Frontera", "estado": "Publicado", "fprob": "2027-01-01", "snpr": "85461777", "snrs": "", "ultimo": "2026-12-12", "dropped": false}, {"req": "2026121118", "sic": "Frt20475", "nombre": "LUIS IGNACIO LOPEZ R. & CIA S.C.S.", "fsol": "2026-12-09", "tipo": "Inscripción de Frontera en el Mercado Incumbente", "estado": "Publicado", "fprob": "2027-01-01", "snpr": "85462396", "snrs": "", "ultimo": "2026-12-12", "dropped": false}, {"req": "2026121218", "sic": "Nuevo", "nombre": "COMCEL 5128260000", "fsol": "2026-12-10", "tipo": "Registro Frontera Nueva", "estado": "En Aclaración", "fprob": "2027-01-01", "snpr": "2224019581", "snrs": "", "ultimo": "2026-12-12", "dropped": false}, {"req": "2026121228", "sic": "Nuevo", "nombre": "COMCEL 130260000", "fsol": "2026-12-10", "tipo": "Registro Frontera Nueva", "estado": "En Aclaración", "fprob": "2027-01-01", "snpr": "2224019580", "snrs": "", "ultimo": "2026-12-12", "dropped": false}, {"req": "2026121234", "sic": "Nuevo", "nombre": "COMCEL 491460000", "fsol": "2026-12-10", "tipo": "Registro Frontera Nueva", "estado": "En Aclaración", "fprob": "2027-01-01", "snpr": "2224019626", "snrs": "", "ultimo": "2026-12-12", "dropped": false}, {"req": "2026121237", "sic": "Nuevo", "nombre": "COMCEL 8319244829", "fsol": "2026-12-10", "tipo": "Registro Frontera Nueva", "estado": "En Aclaración", "fprob": "2027-01-01", "snpr": "2224019624", "snrs": "", "ultimo": "2026-12-12", "dropped": false}, {"req": "2026121238", "sic": "Nuevo", "nombre": "COMCEL 6979940000", "fsol": "2026-12-10", "tipo": "Registro Frontera Nueva", "estado": "En Aclaración", "fprob": "2027-01-01", "snpr": "2224019593", "snrs": "", "ultimo": "2026-12-12", "dropped": false}, {"req": "2026121271", "sic": "Nuevo", "nombre": "COMCEL 3699086890", "fsol": "2026-12-10", "tipo": "Registro Frontera Nueva", "estado": "En Aclaración", "fprob": "2027-01-01", "snpr": "2224019594", "snrs": "", "ultimo": "2026-12-12", "dropped": false}, {"req": "2026120063", "sic": "Frt0120533", "nombre": "AGPE AGRICOLA CARDENAL", "fsol": "2026-12-01", "tipo": "Registro Frontera Nueva", "estado": "Publicado", "fprob": "2026-12-17", "snpr": "85462127", "snrs": "", "ultimo": "2026-12-10", "dropped": true}, {"req": "2026120455", "sic": "Frt06092", "nombre": "FUNDACIÓN CENTRO COLOMBIANO DE ESTUDIOS PROFESIONALES F.C.E.C.E.P.", "fsol": "2026-12-04", "tipo": "Cancelación de Frontera", "estado": "Publicado", "fprob": "2026-12-17", "snpr": "02918699", "snrs": "", "ultimo": "2026-12-10", "dropped": true}, {"req": "2026120466", "sic": "Frt24822", "nombre": "VAROTI SAS", "fsol": "2026-12-04", "tipo": "Cancelación de Frontera", "estado": "Publicado", "fprob": "2026-12-17", "snpr": "63621305", "snrs": "", "ultimo": "2026-12-10", "dropped": true}];const SEED_DATE="2026-12-12";let rows=[];let LATEST="";
+const COLS='<tr><th>Fecha Prob. Registro ▲</th><th>Código SIC</th><th>Nombre de la Frontera</th><th>Tipo de Solicitud</th><th>Estado</th><th>Fecha Solicitud</th><th>Requerimiento</th><th>SN Pr</th><th>SN Rs</th><th>Último Archivo</th></tr>';
+function parseD(s){const m=String(s).match(/(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null;}
+function fmt(s){const d=parseD(s);if(!d)return s||'—';return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();}
+function estCls(e){e=(e||'').toLowerCase();if(e.includes('public'))return'e-pub';if(e.includes('aclara'))return'e-acl';if(e.includes('no procede'))return'e-no';return'e-otro';}
+function dayDiff(f,ref){const a=parseD(f);if(!a)return 9999;return Math.round((a-ref)/86400000);}
+function sem(fprob,ref){const d=dayDiff(fprob,ref);if(d<=1)return d<=0?'r-hoy blink':'r-hoy';if(d<=3)return'r-man';if(d<=5)return'r-ama';return'';}
+function rowHtml(r){const uold=(r.ultimo&&LATEST&&r.ultimo<LATEST);return '<td><b>'+fmt(r.fprob)+'</b></td><td class="sic">'+r.sic+'</td><td>'+(r.nombre||'')+'</td>'+
+  '<td>'+(r.tipo||'')+'</td><td><span class="est '+estCls(r.estado)+'">'+(r.estado||'')+'</span></td>'+
+  '<td>'+fmt(r.fsol)+'</td><td class="req">'+(r.req||'')+'</td><td class="req">'+(r.snpr||'')+'</td><td class="req">'+(r.snrs||'')+'</td>'+
+  '<td'+(uold?' class="ultold"':'')+' title="Archivo en XM: PubFC'+(r.ultimo||'')+'.xlsx">'+fmt(r.ultimo)+'</td>';}
+function sortF(arr){return arr.slice().sort((a,b)=>{const x=parseD(a.fprob),y=parseD(b.fprob);if(!x&&!y)return 0;if(!x)return 1;if(!y)return -1;return x-y||String(a.sic).localeCompare(String(b.sic));});}
+function render(){
+  document.getElementById('thPub').innerHTML=COLS;document.getElementById('thOtros').innerHTML=COLS;
+  const ref=new Date();ref.setHours(0,0,0,0);
+  if(!LATEST){let mx='';for(const r of rows)if(r.ultimo&&r.ultimo>mx)mx=r.ultimo;LATEST=mx||SEED_DATE;}
+  const vis=rows.filter(r=>dayDiff(r.fprob,ref)>=-2);  /* visible hasta 2 días después de la Fecha Probable */
+  const pub=sortF(vis.filter(r=>(r.estado||'').toLowerCase().includes('public')));
+  const otros=sortF(vis.filter(r=>!(r.estado||'').toLowerCase().includes('public')));
+  const tbP=document.getElementById('tbPub');tbP.innerHTML='';
+  for(const r of pub){const tr=document.createElement('tr');tr.className=sem(r.fprob,ref)+(r.dropped?' dropped':'');tr.innerHTML=rowHtml(r);tbP.appendChild(tr);}
+  const tbO=document.getElementById('tbOtros');tbO.innerHTML='';
+  for(const r of otros){const tr=document.createElement('tr');tr.className=(r.dropped?'dropped':'');tr.innerHTML=rowHtml(r);tbO.appendChild(tr);}
+  const acl=otros.filter(r=>(r.estado||'').toLowerCase().includes('aclara')).length;
+  const no=otros.filter(r=>(r.estado||'').toLowerCase().includes('no procede')).length;
+  document.getElementById('kTot').textContent=vis.length;document.getElementById('kPub').textContent=pub.length;
+  document.getElementById('kAcl').textContent=acl;document.getElementById('kNo').textContent=no;
+  document.getElementById('cntPub').textContent='('+pub.length+')';document.getElementById('cntOtros').textContent='('+otros.length+')';
+  document.getElementById('emptyPub').style.display=pub.length?'none':'block';
+  document.getElementById('emptyOtros').style.display=otros.length?'none':'block';
+  const drop=vis.filter(r=>r.dropped).length;
+  document.getElementById('dropInfo').textContent=drop?('· '+drop+' conservado(s) de días previos'):'';
+}
+function setSrc(st,txt,pub){document.getElementById('srcDot').className=st;document.getElementById('srcTxt').textContent=txt;if(pub)document.getElementById('pubPill').textContent='Último archivo: '+fmt(pub);}
+function filterRows(arr){
+  const pick=(o,n)=>{const k=Object.keys(o).find(k=>k.trim().toLowerCase()===n.toLowerCase());return k?o[k]:'';};
+  const ds=v=>{if(v instanceof Date)return v.toISOString().slice(0,10);const m=String(v).match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];const d=new Date(v);return isNaN(d)?String(v):d.toISOString().slice(0,10);};
+  const out=[];
+  for(const o of arr){const sol=String(pick(o,'Agente que Solicita el Registro'));
+    if(!/CELSIA|TULUA|TULUÁ/i.test(sol.toUpperCase()))continue;
+    out.push({req:String(pick(o,'Requerimiento')),sic:String(pick(o,'Código SIC')),nombre:String(pick(o,'Nombre de la Frontera')),
+      fsol:ds(pick(o,'Fecha de solicitud')),tipo:String(pick(o,'Tipo de Solicitud')),estado:String(pick(o,'Estado')),
+      fprob:ds(pick(o,'Fecha Probable de Registro')),snpr:String(pick(o,'Número de Serie del Med. Principal')),snrs:String(pick(o,'Número de Serie del Med. Respaldo'))});}
+  return out;
+}
+function sheetProcesoReg(wb){const n=wb.SheetNames.find(s=>/^procesoreg/i.test(s))||wb.SheetNames[0];return wb.Sheets[n];}
+function dateFromName(n){const m=String(n).match(/(\d{4}-\d{2}-\d{2})/);return m?m[1]:null;}
+function srcUrl(){const p=new URLSearchParams(location.search).get('src');return p||localStorage.getItem('ffh_reg_src')||'data/registros_latest.xlsx';}
+function isoLocal(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function isPersist(t){t=(t||'').toLowerCase();return t.includes('registro frontera nueva')||(t.includes('cancelaci')&&t.includes('frontera'));}
+async function fetchSnap(url,ds){try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)return null;const b=new Uint8Array(await r.arrayBuffer());if(!(b[0]===80&&b[1]===75))return null;const wb=XLSX.read(b,{type:'array',cellDates:true});return {date:ds,recs:filterRows(XLSX.utils.sheet_to_json(sheetProcesoReg(wb),{defval:''}))};}catch(e){return null;}}
+function mergeSnaps(snaps,today){
+  snaps.sort((a,b)=>a.date<b.date?1:-1);const latestKeys=new Set(snaps[0].recs.map(r=>r.req||(r.sic+'|'+r.nombre)));
+  const seen=new Map();for(const s of snaps)for(const r of s.recs){const k=r.req||(r.sic+'|'+r.nombre);if(!seen.has(k))seen.set(k,Object.assign({},r,{ultimo:s.date}));}
+  const out=[];for(const [k,r] of seen){const inl=latestKeys.has(k);if(!inl){if(!isPersist(r.tipo))continue;if(dayDiff(r.fprob,today)<-2)continue;}r.dropped=!inl;out.push(r);}
+  return {rows:out,latest:snaps[0].date};
+}
+async function autoload(){
+  const u=srcUrl();const baseDir=u.replace(/[^/]+$/,'');
+  const today=new Date();today.setHours(0,0,0,0);const tasks=[];
+  for(let i=0;i<=12;i++){const d=new Date(today);d.setDate(d.getDate()-i);tasks.push(fetchSnap(baseDir+'PubFC'+isoLocal(d)+'.xlsx',isoLocal(d)));}
+  let snaps=[];try{snaps=(await Promise.all(tasks)).filter(Boolean);}catch(e){snaps=[];}
+  if(!snaps.length){rows=DATA_SEED.slice();LATEST='';setSrc('seed','Datos al '+fmt(SEED_DATE),SEED_DATE);render();return false;}
+  const m=mergeSnaps(snaps,today);rows=m.rows;LATEST=m.latest;
+  setSrc('live','En vivo ('+snaps.length+' días) · '+new Date().toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'}),m.latest);render();return true;
+}
+document.getElementById('fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=ev=>{const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array',cellDates:true});const dn=dateFromName(f.name)||'';rows=filterRows(XLSX.utils.sheet_to_json(sheetProcesoReg(wb),{defval:''})).map(r=>Object.assign(r,{dropped:false,ultimo:dn}));LATEST=dn;setSrc('live','Archivo manual: '+f.name,dn||SEED_DATE);render();};rd.readAsArrayBuffer(f);});
+document.getElementById('btnRefresh').addEventListener('click',autoload);
+document.getElementById('btnSrc').addEventListener('click',()=>{const cur=localStorage.getItem('ffh_reg_src')||'';const v=prompt('URL raw del registros_latest.xlsx (o déjalo vacío para el valor por defecto):',cur);if(v===null)return;if(v.trim())localStorage.setItem('ffh_reg_src',v.trim());else localStorage.removeItem('ffh_reg_src');autoload();});
+rows=DATA_SEED.slice();render();
+autoload();setInterval(autoload,600000);
+</script></body></html>
